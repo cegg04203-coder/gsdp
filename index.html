@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>古诗丹青 · 3D 交互诗境馆</title>
+  <style>
+    :root {
+      --bg-deep: #0b1014;
+      --bg-card: rgba(20, 27, 32, 0.72);
+      --bg-card-hover: rgba(28, 38, 45, 0.88);
+      --border-soft: rgba(212, 204, 184, 0.18);
+      --border-gold: rgba(224, 182, 108, 0.54);
+      --text-main: #f4f1e8;
+      --text-sub: #b8c1c4;
+      --text-muted: #849096;
+      --gold: #e0b362;
+      --jade: #6eb38e;
+      --top-safe: max(56px, calc(env(safe-area-inset-top) + 40px));
+      --bottom-safe: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% 0%, rgba(56, 94, 86, 0.28), transparent 65%),
+        radial-gradient(ellipse 70% 45% at 88% 12%, rgba(164, 118, 54, 0.22), transparent 60%),
+        radial-gradient(ellipse 90% 60% at 50% 100%, rgba(28, 46, 58, 0.35), transparent 70%);
+      color: var(--text-main);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: var(--top-safe) max(16px, env(safe-area-inset-left)) var(--bottom-safe) max(16px, env(safe-area-inset-right));
+    }
+
+    /* 顶部标题区 */
+    .hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(224, 179, 98, 0.35);
+      background: rgba(224, 179, 98, 0.10);
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-size: clamp(24px, 6vw, 36px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: #faf6eb;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      letter-spacing: 0.06em;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* 朝代筛选栏 */
+    .filter-bar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 20px 0 24px;
+    }
+
+    .filter-btn {
+      appearance: none;
+      border: 1px solid var(--border-soft);
+      background: rgba(20, 27, 32, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--border-gold);
+      color: #fff6df;
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, #d8a44c, #aa7426);
+      border-color: transparent;
+      color: #14181b;
+      font-weight: 600;
+      box-shadow: 0 4px 16px rgba(216, 164, 76, 0.32);
+    }
+
+    /* 响应式作品网格（手机竖屏单列、宽屏双列/三列） */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .gallery-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+    }
+
+    .scene-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 20px 18px 18px;
+      overflow: hidden;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, background 0.26s ease, box-shadow 0.26s ease;
+      box-shadow: 0 10px 30px rgba(4, 8, 12, 0.34);
+    }
+
+    .scene-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--card-accent, var(--gold)), transparent);
+      opacity: 0.72;
+    }
+
+    .scene-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-gold);
+      background: var(--bg-card-hover);
+      box-shadow: 0 16px 38px rgba(4, 8, 12, 0.48);
+    }
+
+    .scene-card:active {
+      transform: scale(0.985);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .scene-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: #f8e8c6;
+      background: rgba(224, 179, 98, 0.16);
+      border: 1px solid rgba(224, 179, 98, 0.34);
+    }
+
+    .scene-status {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #9edbb9;
+      background: rgba(110, 179, 142, 0.14);
+      border: 1px solid rgba(110, 179, 142, 0.32);
+    }
+
+    .scene-status.pending {
+      color: #c8cdd0;
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .scene-title {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #fcf8ee;
+      margin-bottom: 4px;
+    }
+
+    .scene-author {
+      font-size: 12.5px;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .scene-quote {
+      font-size: 14px;
+      color: #dce2e0;
+      line-height: 1.75;
+      padding-left: 10px;
+      border-left: 2px solid rgba(224, 179, 98, 0.42);
+      margin-bottom: 16px;
+    }
+
+    .card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .enter-hint {
+      color: var(--gold);
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .footer-note {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+  <main class="page-wrap">
+    <header class="hero">
+      <div class="hero-badge" id="hero-badge">古诗丹青 · 手机端 3D 交互展馆</div>
+      <h1>古诗文 3D 意境作品集</h1>
+      <p>单文件 Three.js 沉浸式古诗空间，支持手机端双指缩放、自由环视与纯中文诗词鉴赏。</p>
+    </header>
+
+    <nav class="filter-bar" aria-label="朝代筛选">
+      <button class="filter-btn active" data-era="全部" type="button">全部作品</button>
+      <button class="filter-btn" data-era="先秦汉魏" type="button">先秦 · 汉魏晋</button>
+      <button class="filter-btn" data-era="唐代" type="button">唐代</button>
+      <button class="filter-btn" data-era="五代" type="button">五代</button>
+      <button class="filter-btn" data-era="宋代" type="button">宋代</button>
+      <button class="filter-btn" data-era="元明" type="button">元 · 明</button>
+    </nav>
+
+    <section id="gallery-grid" class="gallery-grid" aria-label="作品列表"></section>
+
+    <footer class="footer-note">
+      新增作品只需将单文件 HTML 放入 <code>scenes/</code> 并在 <code>SCENES_LIST</code> 中添加一行即可自动展示
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 扩展数组：以后新增手机端 3D 作品，只需将文件放入 scenes/ 并在此追加一条即可
+    // =========================================================================
+    const SCENES_LIST = [
+      {
+        title: "《诗经·邶风·静女》",
+        author: "[先秦] 佚名",
+        era: "先秦汉魏",
+        quote: "静女其姝，俟我于城隅。爱而不见，搔首踟蹰。",
+        tag: "先秦城隅",
+        file: "./scenes/jingnv.html",
+        accent: "#d4746a",
+        ready: true
+      },
+      {
+        title: "《诗经·秦风·无衣》",
+        author: "[先秦] 佚名",
+        era: "先秦汉魏",
+        quote: "岂曰无衣？与子同袍。王于兴师，修我戈矛。",
+        tag: "边塞篝火",
+        file: "./scenes/wuyi.html",
+        accent: "#d96b38",
+        ready: true
+      },
+      {
+        title: "《涉江采芙蓉》",
+        author: "[汉] 古诗十九首",
+        era: "先秦汉魏",
+        quote: "涉江采芙蓉，兰泽多芳草。采之欲遗谁？所思在远道。",
+        tag: "夏日兰泽",
+        file: "./scenes/shejiangcaifurong.html",
+        accent: "#5fa89a",
+        ready: true
+      },
+      {
+        title: "《归园田居（其一）》",
+        author: "[东晋] 陶渊明",
+        era: "先秦汉魏",
+        quote: "暧暧远人村，依依墟里烟。狗吠深巷中，鸡鸣桑树颠。",
+        tag: "田园桑麻",
+        file: "./scenes/guiyuantianju1.html",
+        accent: "#7ea873",
+        ready: true
+      },
+      {
+        title: "《拟行路难（其四）》",
+        author: "[南朝宋] 鲍照",
+        era: "先秦汉魏",
+        quote: "泻水置平地，各自东西南北流。",
+        tag: "平地泻水",
+        file: "./scenes/nixinglunan4.html",
+        accent: "#7ea6c8",
+        ready: true
+      },
+      {
+        title: "《山居秋暝》",
+        author: "[唐] 王维",
+        era: "唐代",
+        quote: "明月松间照，清泉石上流。",
+        tag: "水墨秋山",
+        file: "./scenes/shanjuqiuming.html",
+        accent: "#76a7b5",
+        ready: true
+      },
+      {
+        title: "《客至》",
+        author: "[唐] 杜甫",
+        era: "唐代",
+        quote: "花径不曾缘客扫，蓬门今始为君开。",
+        tag: "春水草堂",
+        file: "./scenes/kezhi.html",
+        accent: "#6fb38a",
+        ready: true
+      },
+      {
+        title: "《蜀相》",
+        author: "[唐] 杜甫",
+        era: "唐代",
+        quote: "映阶碧草自春色，隔叶黄鹂空好音。",
+        tag: "古柏武侯",
+        file: "./scenes/shuxiang.html",
+        accent: "#5b9a6f",
+        ready: true
+      },
+      {
+        title: "《登高》",
+        author: "[唐] 杜甫",
+        era: "唐代",
+        quote: "无边落木萧萧下，不尽长江滚滚来。",
+        tag: "峡江秋风",
+        file: "./scenes/denggao.html",
+        accent: "#c99244",
+        ready: true
+      },
+      {
+        title: "《登岳阳楼》",
+        author: "[唐] 杜甫",
+        era: "唐代",
+        quote: "吴楚东南坼，乾坤日夜浮。",
+        tag: "洞庭烟波",
+        file: "./scenes/dengyueyanglou.html",
+        accent: "#5893b8",
+        ready: true
+      },
+      {
+        title: "《李凭箜篌引》",
+        author: "[唐] 李贺",
+        era: "唐代",
+        quote: "昆山玉碎凤凰叫，芙蓉泣露香兰笑。",
+        tag: "九天弦音",
+        file: "./scenes/liping_konghouyin.html",
+        accent: "#b58bd6",
+        ready: true
+      },
+      {
+        title: "《锦瑟》",
+        author: "[唐] 李商隐",
+        era: "唐代",
+        quote: "沧海月明珠有泪，蓝田日暖玉生烟。",
+        tag: "月明玉烟",
+        file: "./scenes/jinse.html",
+        accent: "#8ecae6",
+        ready: true
+      },
+      {
+        title: "《菩萨蛮·小山重叠金明灭》",
+        author: "[唐] 温庭筠",
+        era: "唐代",
+        quote: "小山重叠金明灭，鬓云欲度香腮雪。",
+        tag: "微观闺阁",
+        file: "./scenes/pushaman_xiaoshan.html",
+        accent: "#d99873",
+        ready: true
+      },
+      {
+        title: "《虞美人·春花秋月何时了》",
+        author: "[五代·南唐] 李煜",
+        era: "五代",
+        quote: "雕栏玉砌应犹在，恰似一江春水向东流。",
+        tag: "春水东流",
+        file: "./scenes/yumeiren.html",
+        accent: "#f2b5c4",
+        ready: true
+      },
+      {
+        title: "《桂枝香·金陵怀古》",
+        author: "[北宋] 王安石",
+        era: "宋代",
+        quote: "登临金陵高台，俯瞰晚秋澄江似练、翠峰如簇与归帆斜矗，历览六朝旧事叠影、寒烟衰草与秦淮孤灯。",
+        tag: "金陵怀古",
+        file: "./scenes/guizhixiang_jinling.html",
+        accent: "#d9b36c",
+        ready: true
+      },
+      {
+        title: "《江城子·乙卯正月二十日夜记梦》",
+        author: "[北宋] 苏轼",
+        era: "宋代",
+        quote: "十年生死两茫茫，不思量，自难忘。",
+        tag: "明月孤坟",
+        file: "./scenes/jiangchengzi_jimeng.html",
+        accent: "#8ba6c4",
+        ready: true
+      },
+      {
+        title: "《念奴娇·赤壁怀古》",
+        author: "[北宋] 苏轼",
+        era: "宋代",
+        quote: "乱石穿空，惊涛拍岸，卷起千堆雪。",
+        tag: "大江东去",
+        file: "./scenes/niannujiao_chibi.html",
+        accent: "#c96e4b",
+        ready: true
+      },
+      {
+        title: "《鹊桥仙（纤云弄巧）》",
+        author: "[北宋] 秦观",
+        era: "宋代",
+        quote: "两情若是久长时，又岂在朝朝暮暮。",
+        tag: "银汉鹊桥",
+        file: "./scenes/queqiaoxian.html",
+        accent: "#9c8cd4",
+        ready: true
+      },
+      {
+        title: "《登快阁》",
+        author: "[北宋] 黄庭坚",
+        era: "宋代",
+        quote: "落木千山天远大，澄江一道月分明。",
+        tag: "江天秋月",
+        file: "./scenes/dengkuaige.html",
+        accent: "#9cc2e6",
+        ready: true
+      },
+      {
+        title: "《声声慢（寻寻觅觅）》",
+        author: "[宋] 李清照",
+        era: "宋代",
+        quote: "梧桐更兼细雨，到黄昏、点点滴滴。",
+        tag: "秋窗残菊",
+        file: "./scenes/shengshengman.html",
+        accent: "#c8a45c",
+        ready: true
+      },
+      {
+        title: "《书愤》",
+        author: "[南宋] 陆游",
+        era: "宋代",
+        quote: "楼船夜雪瓜洲渡，铁马秋风大散关。",
+        tag: "今昔双境",
+        file: "./scenes/shufen.html",
+        accent: "#6ea3c9",
+        ready: true
+      },
+      {
+        title: "《临安春雨初霁》",
+        author: "[南宋] 陆游",
+        era: "宋代",
+        quote: "小楼一夜听春雨，深巷明朝卖杏花。",
+        tag: "深巷杏花",
+        file: "./scenes/linan_chunyu.html",
+        accent: "#e39ca8",
+        ready: true
+      },
+      {
+        title: "《念奴娇·过洞庭》",
+        author: "[南宋] 张孝祥",
+        era: "宋代",
+        quote: "素月分辉，明河共影，表里俱澄澈。",
+        tag: "玉鉴琼田",
+        file: "./scenes/niannujiao_dongting.html",
+        accent: "#88c6d8",
+        ready: true
+      },
+      {
+        title: "《菩萨蛮·书江西造口壁》",
+        author: "[南宋] 辛弃疾",
+        era: "宋代",
+        quote: "青山遮不住，毕竟东流去。",
+        tag: "江晚重峦",
+        file: "./scenes/pushaman_zaokoubi.html",
+        accent: "#d88a4a",
+        ready: true
+      },
+      {
+        title: "《永遇乐·京口北固亭怀古》",
+        author: "[南宋] 辛弃疾",
+        era: "宋代",
+        quote: "千古江山，英雄无觅孙仲谋处。",
+        tag: "北固江山",
+        file: "./scenes/yongyule_beiguting.html",
+        accent: "#d48454",
+        ready: true
+      },
+      {
+        title: "《长亭送别·正宫·端正好》",
+        author: "[元] 王实甫",
+        era: "元明",
+        quote: "碧云天，黄花地，西风紧，北雁南飞。",
+        tag: "霜林秋色",
+        file: "./scenes/changtingsongbie.html",
+        accent: "#c96b43",
+        ready: true
+      },
+      {
+        title: "《朝天子·咏喇叭》",
+        author: "[明] 王磐",
+        era: "元明",
+        quote: "喇叭，唢呐，曲儿小腔儿大。官船来往乱如麻，全仗你抬声价。",
+        tag: "烟雨运河",
+        file: "./scenes/chaotianzi_yonglaba.html",
+        accent: "#b88a4a",
+        ready: true
+      }
+    ];
+
+    const gridEl = document.getElementById('gallery-grid');
+    const badgeEl = document.getElementById('hero-badge');
+    badgeEl.textContent = '古诗丹青 · 手机端 3D 交互展馆 · 共 ' + SCENES_LIST.length + ' 篇';
+
+    function renderGallery(eraFilter) {
+      gridEl.innerHTML = '';
+      const filtered = eraFilter === '全部'
+        ? SCENES_LIST
+        : SCENES_LIST.filter(function (item) { return item.era === eraFilter; });
+
+      filtered.forEach(function (item) {
+        const card = document.createElement('a');
+        card.className = 'scene-card';
+        card.href = item.file;
+        card.style.setProperty('--card-accent', item.accent || '#e0b362');
+
+        const statusBadge = item.ready
+          ? '<span class="scene-status">已就绪</span>'
+          : '<span class="scene-status pending">待放入 scenes/</span>';
+
+        card.innerHTML =
+          '<div>' +
+            '<div class="card-top">' +
+              '<span class="scene-tag">' + item.tag + '</span>' +
+              statusBadge +
+            '</div>' +
+            '<h2 class="scene-title">' + item.title + '</h2>' +
+            '<div class="scene-author">' + item.author + '</div>' +
+            '<p class="scene-quote">' + item.quote + '</p>' +
+          '</div>' +
+          '<div class="card-foot">' +
+            '<span>' + item.file.replace('./scenes/', '').replace('scenes/', '') + '</span>' +
+            '<span class="enter-hint">进入 3D 诗境 →</span>' +
+          '</div>';
+
+        gridEl.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        renderGallery(btn.dataset.era);
+      });
+    });
+
+    renderGallery('全部');
+  </script>
+</body>
+</html>
