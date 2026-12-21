@@ -6,9 +6,10 @@
 
 ```text
 gsdp/
-├── index.html                      # 手机竖屏友好深色国风导航首页（共 27 篇）
+├── index.html                      # 手机竖屏友好深色国风导航首页（共 28 篇）
 ├── README.md                       # 项目说明与扩展指南
-└── scenes/                         # 所有单文件 Three.js 3D 交互场景（共 27 篇）
+└── scenes/                         # 所有单文件 Three.js 3D 交互场景（共 28 篇）
+    ├── lunyu_shierzhang.html       # 《〈论语〉十二章》
     ├── jingnv.html                 # 《诗经·邶风·静女》
     ├── wuyi.html                   # 《诗经·秦风·无衣》
     ├── shejiangcaifurong.html      # 《古诗十九首·涉江采芙蓉》
@@ -39,6 +40,10 @@ gsdp/
 ```
 
 ## 本次新增作品（1 篇）
+
+- `scenes/lunyu_shierzhang.html` — [春秋] 孔子及弟子《〈论语〉十二章》
+
+## 此前新增作品（1 篇）
 
 - `scenes/guizhixiang_jinling.html` — [北宋] 王安石《桂枝香·金陵怀古》
 
